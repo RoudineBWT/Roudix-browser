@@ -1,7 +1,7 @@
 { callPackage, fetchurl }:
 let
-  version = "1.102.53";
-  hash = "1424hqr47va9v11flcwh6fi4zl5xpl8qqqs8gkxw01kzhn4hhdzz";
+  version = "1.102.58";
+  hash = "12vz9srh0x72bgb0swyll3jakgbb4m5k8msz3paz7icfm7vqpy02";
 in
 callPackage ./build-brave.nix { } {
   pname = "brave-origin-nightly";

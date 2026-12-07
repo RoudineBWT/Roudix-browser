@@ -73,10 +73,10 @@ nix build github:RoudineBWT/roudix-browser#helium-appimage
 
 ## Automatic updates
 
-The workflows are independent so one browser's release cadence cannot affect the other:
+`check-release.yml` looks for new Brave and Helium releases every hour and starts the matching updater (each also runs every six hours as a fallback). The updaters are independent so one browser's release cadence cannot affect the other:
 
-- **Brave:** checks hourly, updates the channels that moved, builds all six packages, then commits the updated Nix expressions.
-- **Helium:** checks hourly, recalculates hashes for both formats on both architectures, builds all four combinations, then commits `browsers/helium/versions.nix` only after successful builds.
+- **Brave:** on each new release, updates the channels that moved, builds all six packages, then commits the updated Nix expressions.
+- **Helium:** on each new release, recalculates hashes for both formats on both architectures, builds all four combinations, then commits `browsers/helium/versions.nix` only after successful builds.
 
 - **flake.lock:** updated daily, committed only once every package still builds.
 

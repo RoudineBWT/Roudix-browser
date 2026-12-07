@@ -2,7 +2,7 @@ name: Update Helium rolling
 
 on:
   schedule:
-    - cron: "32 * * * *"
+    - cron: "32 */6 * * *" # fallback, check-release.yml starts it on new releases
   workflow_dispatch:
 
 permissions:

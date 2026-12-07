@@ -2,7 +2,7 @@ name: Update Brave channels
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */6 * * *" # fallback, check-release.yml starts it on new releases
   workflow_dispatch:
 
 permissions:

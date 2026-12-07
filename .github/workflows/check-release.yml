@@ -1,0 +1,89 @@
+name: Check New Browser Releases
+
+on:
+  schedule:
+    - cron: "0 * * * *" # every hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # to start update-brave.yml
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for new releases
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          check_asset() {
+            local PREFIX=$1
+            local CACHE_FILE=$2
+
+            LATEST=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+              "https://api.github.com/repos/brave/brave-browser/releases?per_page=100" | \
+              jq -r --arg prefix "$PREFIX" '
+                map(select(
+                  .assets | any(.name | startswith($prefix) and endswith("_amd64.deb"))
+                ))
+                | sort_by(.published_at)
+                | reverse
+                | .[0].tag_name // empty
+              ')
+
+            CACHED=$(cat "$CACHE_FILE" 2>/dev/null || echo "none")
+            # an empty answer (API error, rate limit) is not a new release
+            if [ -n "$LATEST" ] && [ "$LATEST" != "$CACHED" ]; then
+              echo "$LATEST" > "$CACHE_FILE"
+              echo "true"
+            else
+              echo "false"
+            fi
+          }
+
+          CHANGED=false
+
+          [ "$(check_asset 'brave-browser_'         .last-brave-stable)"         = "true" ] && CHANGED=true
+          [ "$(check_asset 'brave-browser-beta_'    .last-brave-beta)"            = "true" ] && CHANGED=true
+          [ "$(check_asset 'brave-browser-nightly_' .last-brave-nightly)"         = "true" ] && CHANGED=true
+          [ "$(check_asset 'brave-origin-beta_'     .last-brave-origin-beta)"     = "true" ] && CHANGED=true
+          [ "$(check_asset 'brave-origin-nightly_'  .last-brave-origin-nightly)"  = "true" ] && CHANGED=true
+          [ "$(check_asset 'brave-origin_' .last-brave-origin)" = "true" ] && CHANGED=true
+
+          echo "brave=$CHANGED" >> $GITHUB_OUTPUT
+
+          # Helium: same release selection as scripts/update-helium.sh
+          LATEST=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/imputnet/helium-linux/releases" | \
+            jq -r 'map(select(.draft == false)) | .[0].tag_name // empty')
+
+          if [ -n "$LATEST" ] && [ "$LATEST" != "$(cat .last-helium 2>/dev/null)" ]; then
+            echo "$LATEST" > .last-helium
+            echo "helium=true" >> $GITHUB_OUTPUT
+          else
+            echo "helium=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit cache files
+        if: steps.check.outputs.brave == 'true' || steps.check.outputs.helium == 'true'
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: update release trackers"
+          file_pattern: .last-*
+          branch: main
+
+      - name: Trigger Brave update
+        if: steps.check.outputs.brave == 'true'
+        run: gh workflow run update-brave.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trigger Helium update
+        if: steps.check.outputs.helium == 'true'
+        run: gh workflow run update-helium.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

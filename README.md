@@ -1,139 +1,117 @@
-# Brave Browser Previews Flake
+# Roudix Browser
 
-A **Nix Flake** that provides the latest **Nightly**, **Beta**, **Stable**, **Origin Nightly**, and **Origin Beta** versions of Brave Browser for Linux (`x86_64-linux`).
+A single Nix flake for the Roudix browser packages: Brave channels (including Brave Origin) and rolling Helium builds.
 
-This repository is automatically updated daily to track the official [Brave GitHub Releases](https://github.com/brave/brave-browser/releases) and Brave's apt repositories.
+The repository combines the supplied `brave-preview` and `helium-nix-rolling` projects while keeping their update processes and version data independent.
 
-> **Note**: This flake was originally based on [kcalvelli/brave-browser-previews](https://github.com/kcalvelli/brave-browser-previews) with additional channels added (stable, origin-beta) by [https://github.com/drishal/brave-](https://github.com/drishal/brave-browser-flake).
+## Packages
 
-## Features
+### Brave (`x86_64-linux`)
 
-- **Automated Updates**: A GitHub Action runs daily to fetch the latest versions and SRI hashes directly from Brave's release API and apt index.
-- **Six Channels**:
-    - **`brave-nightly`**: The bleeding-edge version. *Note: Enabled with `--enable-features=BraveAIChatAgentProfile` by default for AI Agent testing.*
-    - **`brave-beta`**: The beta channel release.
-    - **`brave-stable`**: The stable channel release. Often more up-to-date than nixpkgs' `brave`.
-    - **`brave-origin-nightly`**: [Brave Origin](https://brave.com/origin/) nightly — Brave's privacy/adblock/Shields stack without the extra features (Rewards, Wallet, AI, etc.).
-    - **`brave-origin-beta`**: [Brave Origin](https://brave.com/origin/) beta — same as Origin Nightly but on the beta channel.
-    - **`brave-origin`**: [Brave Origin](https://brave.com/origin/) stable — same as both Origin but on the stable channel.
-- **Pure Flake**: Designed to be easily consumed as a flake input in your NixOS or Home Manager configuration.
+- `brave-stable`
+- `brave-beta`
+- `brave-nightly`
+- `brave-origin`
+- `brave-origin-beta`
+- `brave-origin-nightly`
 
-## Usage
+### Helium (`x86_64-linux`, `aarch64-linux`)
 
-### 1. Add Input
+- `helium` (default; same as the tarball build)
+- `helium-tarball`
+- `helium-appimage`
 
-Add this repository to your `flake.nix` inputs:
+Brave packages are x86_64-only in this flake because the supplied Brave package definitions download AMD64 Debian packages. Helium retains the x86_64 and ARM64 support from the rolling source project.
+
+## Use from another flake
+
+Add one input for the whole repository:
 
 ```nix
 {
-  inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    
-    # Add brave-browser-previews
-    brave-previews.url = "github:roudinebwt/brave-preview";
-    
-    # Recommended: Follow your system's nixpkgs to avoid duplicate store paths
-    brave-previews.inputs.nixpkgs.follows = "nixpkgs";
-  };
-
-  outputs = { self, nixpkgs, brave-previews, ... }: {
-    # Your configuration
+  inputs.roudix-browser = {
+    url = "github:RoudineBWT/roudix-browser";
+    inputs.nixpkgs.follows = "nixpkgs";
   };
 }
 ```
 
-### 2. NixOS Configuration (Module)
-
-This flake exports a NixOS module that allows you to configure Brave channels similarly to the standard `programs.chromium` module.
+Install packages in NixOS or Home Manager:
 
 ```nix
-{ pkgs, brave-previews, ... }:
-
-{
-  imports = [
-    brave-previews.nixosModules.default
-  ];
-
-  programs.brave-nightly = {
-    enable = true;
-    extensions = [
-      "cjpalhdlnbpafiamejdnhcphjbkeiagm" # uBlock Origin
-    ];
-    defaultSearchProviderSearchURL = "https://search.brave.com/search?q={searchTerms}";
-  };
-
-  # You can also configure other channels independently
-  programs.brave-beta.enable = true;
-  programs.brave-stable.enable = true;
-
-  # Or Brave Origin channels
-  programs.brave-origin-nightly.enable = true;
-  programs.brave-origin-beta.enable = true;
-}
-```
-
-### 3. Install Packages (Ad-hoc)
-
-If you just want the packages without the configuration module:
-
-```nix
-{ pkgs, brave-previews, ... }:
-
+{ inputs, pkgs, ... }:
 {
   environment.systemPackages = [
-    brave-previews.packages.${pkgs.system}.brave-nightly
-    brave-previews.packages.${pkgs.system}.brave-stable
+    inputs.roudix-browser.packages.${pkgs.system}.brave-nightly
+    inputs.roudix-browser.packages.${pkgs.system}.helium
   ];
 }
 ```
 
-#### Home Manager
-
-In your `home.nix`:
+For Brave's NixOS `programs.brave-*` options and policy configuration, import the module:
 
 ```nix
-{ pkgs, brave-previews, ... }:
-
+{ inputs, ... }:
 {
-  home.packages = [
-    brave-previews.packages.${pkgs.system}.brave-nightly
-    brave-previews.packages.${pkgs.system}.brave-origin-beta
-  ];
+  imports = [ inputs.roudix-browser.nixosModules.default ];
+
+  programs.brave-nightly.enable = true;
+  # Other available options: brave-beta, brave-stable,
+  # brave-origin, brave-origin-beta, brave-origin-nightly.
 }
 ```
 
-### 4. Run Directly
+The Brave overlay is also exported as `inputs.roudix-browser.overlays.default`.
 
-You can also run the browsers without installing them:
+## Direct use
 
 ```bash
-# Run Nightly
-nix run github:roudinebwt/brave-preview#brave-nightly
-
-# Run Beta
-nix run github:roudinebwt/brave-preview#brave-beta
-
-# Run Stable
-nix run github:roudinebwt/brave-preview#brave-stable
-
-# Run Origin Nightly
-nix run github:roudinebwt/brave-preview#brave-origin-nightly
-
-# Run Origin Beta
-nix run github:roudinebwt/brave-preview#brave-origin-beta
-
-# Run Origin Stable
-nix run github:roudinebwt/brave-preview#brave-origin
+nix run github:RoudineBWT/roudix-browser#brave-nightly
+nix run github:RoudineBWT/roudix-browser#helium
+nix build github:RoudineBWT/roudix-browser#helium-appimage
 ```
 
-## How It Works
+## Automatic updates
 
-1.  **`update.sh`**: A script queries the Brave GitHub API for Nightly/Beta releases, reads Brave's apt repositories for Stable (from the stable repo) and Origin Beta (from the beta apt repo), and reads `brave-browser-apt-nightly.s3.brave.com`'s `Packages` index for Origin Nightly (which isn't published to GitHub releases).
-2.  **Prefetch**: It uses `nix-prefetch-url` to generate the correct SRI hash.
-3.  **Update**: It modifies the matching file under `pkgs/` with the new version and hash.
-4.  **CI/CD**: The `.github/workflows/update.yml` workflow runs this script daily, verifies the build using `nix build`, and commits the changes to the `master` branch.
+The workflows are independent so one browser's release cadence cannot affect the other:
 
-## License
+- **Brave:** checks every six hours, updates all six channel definitions, builds all six packages, then commits the updated Nix expressions.
+- **Helium:** checks hourly, recalculates hashes for both formats on both architectures, builds all four combinations, then commits `browsers/helium/versions.nix` only after successful builds.
 
-This project code is licensed under the MIT License.
-Brave Browser itself is licensed under the [Mozilla Public License 2.0](https://github.com/brave/brave-browser/blob/master/LICENSE).
+Both workflows also support manual runs through the GitHub Actions tab. Repository Actions must have permission to write contents (`Settings → Actions → General → Workflow permissions → Read and write permissions`).
+
+## Local maintenance
+
+Requirements: Nix with flakes enabled, `curl`, `jq`, and (for Brave) `nix-prefetch-url`.
+
+```bash
+./scripts/update-brave.sh
+./scripts/update-helium.sh
+```
+
+Then build the desired package, for example:
+
+```bash
+nix build .#brave-nightly
+nix build .#helium
+nix build .#helium-appimage
+```
+
+## Layout
+
+```text
+roudix-browser/
+├── browsers/helium/versions.nix
+├── modules/brave-browser.nix
+├── pkgs/                  # Brave and Helium package expressions
+├── scripts/               # Independent updater scripts
+├── .github/workflows/     # Independent update and build workflows
+├── flake.nix
+└── flake.lock
+```
+
+## Upstream projects
+
+- Brave Browser: https://github.com/brave/brave-browser
+- Helium Linux releases: https://github.com/imputnet/helium-linux
+- Helium browser: https://github.com/imputnet/helium

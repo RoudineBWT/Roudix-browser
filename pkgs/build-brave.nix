@@ -332,7 +332,7 @@ stdenv.mkDerivation {
     $out/bin/${pname} --version
   '';
 
-  passthru.updateScript = ./update.sh;
+  passthru.updateScript = ../scripts/update-brave.sh;
 
   meta = {
     homepage = "https://brave.com/";

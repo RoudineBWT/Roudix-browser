@@ -78,7 +78,9 @@ The workflows are independent so one browser's release cadence cannot affect the
 - **Brave:** checks hourly, updates the channels that moved, builds all six packages, then commits the updated Nix expressions.
 - **Helium:** checks hourly, recalculates hashes for both formats on both architectures, builds all four combinations, then commits `browsers/helium/versions.nix` only after successful builds.
 
-Both workflows also support manual runs through the GitHub Actions tab. Repository Actions must have permission to write contents (`Settings → Actions → General → Workflow permissions → Read and write permissions`).
+- **flake.lock:** updated daily, committed only once every package still builds.
+
+All of these workflows also support manual runs through the GitHub Actions tab. Repository Actions must have permission to write contents (`Settings → Actions → General → Workflow permissions → Read and write permissions`).
 
 ## Local maintenance
 

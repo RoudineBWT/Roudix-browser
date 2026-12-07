@@ -1,0 +1,94 @@
+name: Update flake.lock
+
+on:
+  schedule:
+    - cron: "47 2 * * *" # daily, 02:47 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-lock
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: cachix/install-nix-action@v31
+      - name: Update flake inputs
+        run: nix flake update
+      - id: diff
+        name: Detect changes
+        run: |
+          if git diff --quiet -- flake.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.diff.outputs.changed == 'true'
+        with:
+          name: flake-lock
+          path: flake.lock
+          retention-days: 1
+
+  # Nothing is committed unless every package still builds with the new lock.
+  test-build:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04]
+        package:
+          - brave-stable
+          - brave-beta
+          - brave-nightly
+          - brave-origin
+          - brave-origin-beta
+          - brave-origin-nightly
+          - helium-tarball
+          - helium-appimage
+        include:
+          - runner: ubuntu-24.04-arm
+            package: helium-tarball
+          - runner: ubuntu-24.04-arm
+            package: helium-appimage
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: flake-lock
+      - uses: cachix/install-nix-action@v31
+      - name: Build ${{ matrix.package }}
+        run: nix build ".#${{ matrix.package }}" --print-build-logs
+
+  commit:
+    needs: [update, test-build]
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: flake-lock
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update flake.lock" flake.lock
+          # the browser updaters may have pushed while we were building
+          git pull --rebase origin main
+          git push origin main

@@ -32,6 +32,7 @@
   libXrandr,
   libXrender,
   libXtst,
+  libxcb,
   libdrm,
   libkrb5,
   libuuid,
@@ -47,7 +48,6 @@
   wayland,
   xdg-utils,
   coreutils,
-  xorg,
   zlib,
 
   # Darwin dependencies
@@ -79,6 +79,7 @@
   hash,
   url,
   commandLineArgs ? "",
+  extraFeatures ? [ ],
 }:
 
 let
@@ -131,7 +132,7 @@ let
     pipewire
     udev
     wayland
-    xorg.libxcb
+    libxcb
     zlib
     snappy
     libkrb5
@@ -148,7 +149,8 @@ let
       "AcceleratedVideoDecodeLinuxGL"
       "AcceleratedVideoEncoder"
     ]
-    ++ optional enableVulkan "Vulkan";
+    ++ optional enableVulkan "Vulkan"
+    ++ extraFeatures;
 
   disableFeatures = [
     "OutdatedBuildDetector"

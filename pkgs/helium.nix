@@ -19,7 +19,7 @@ if format == "appimage" then
       in ''
         install -m 444 -D ${contents}/${pname}.desktop -t $out/share/applications
         substituteInPlace $out/share/applications/${pname}.desktop \
-          --replace 'Exec=AppRun' 'Exec=${pname}'
+          --replace-fail 'Exec=AppRun' 'Exec=${pname}'
         cp -r ${contents}/usr/share/icons $out/share
       '';
   }
@@ -34,21 +34,26 @@ else if format == "tarball" then
     nativeBuildInputs = with pkgs; [ autoPatchelfHook makeWrapper kdePackages.wrapQtAppsHook ];
     buildInputs = with pkgs; [
       stdenv.cc.cc.lib alsa-lib at-spi2-atk at-spi2-core atk cairo cups dbus expat
-      glib gtk3 libGL libxkbcommon mesa nspr nss pango udev libx11 libxcb
+      glib gtk3 libGL libxkbcommon libgbm nspr nss pango udev libx11 libxcb
       libxcomposite libxdamage libxext libxfixes libxrandr kdePackages.qtbase
       kdePackages.qtwayland
     ];
     autoPatchelfIgnoreMissingDeps = [ "libQt5Core.so.5" "libQt5Gui.so.5" "libQt5Widgets.so.5" ];
     installPhase = ''
+      runHook preInstall
+
       mkdir -p $out/bin $out/share/applications $out/share/helium
       cp -r . $out/share/helium
       install -m 444 -D ${pname}.desktop $out/share/applications/${pname}.desktop
-      substituteInPlace $out/share/applications/${pname}.desktop \
-        --replace 'Exec=helium' 'Exec=${pname}'
       makeWrapper $out/share/helium/${pname} $out/bin/${pname} \
-        --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ pkgs.libGL ]}
+        --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath (with pkgs; [
+          libGL libva pipewire libpulseaudio wayland vulkan-loader libsecret
+        ])} \
+        --suffix PATH : ${lib.makeBinPath [ pkgs.xdg-utils ]}
       mkdir -p $out/share/icons/hicolor/256x256/apps
       ln -s $out/share/helium/product_logo_256.png $out/share/icons/hicolor/256x256/apps/helium.png
+
+      runHook postInstall
     '';
     meta = {
       description = "Privacy-focused Chromium-based web browser";
@@ -58,4 +63,4 @@ else if format == "tarball" then
     };
   }
 else
-  throw "Unknown Helium package format: ${format}";
+  throw "Unknown Helium package format: ${format}"

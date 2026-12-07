@@ -1,4 +1,4 @@
-name: Build and Cache
+name: Build
 
 on:
   push:
@@ -6,18 +6,20 @@ on:
       - main
     paths:
       - "pkgs/**"
+      - "browsers/**"
       - "flake.nix"
       - "flake.lock"
   pull_request:
     paths:
       - "pkgs/**"
+      - "browsers/**"
       - "flake.nix"
       - "flake.lock"
   workflow_dispatch:
 
 jobs:
-  build-and-cache:
-    name: Build and cache Brave browsers
+  build:
+    name: Build browsers
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -29,6 +31,8 @@ jobs:
           - brave-stable
           - brave-origin-beta
           - brave-origin
+          - helium-tarball
+          - helium-appimage
     steps:
       - uses: actions/checkout@v4
 
@@ -38,5 +42,5 @@ jobs:
 
       - name: Build ${{ matrix.browser }}
         run: |
-          echo "🏗️ Building ${{ matrix.browser }} for cache..."
+          echo "🏗️ Building ${{ matrix.browser }} ..."
           nix build .#${{ matrix.browser }} --print-build-logs --accept-flake-config

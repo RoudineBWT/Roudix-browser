@@ -71,17 +71,11 @@ let
       };
 
       config = mkIf cfg.enable {
+        # Passed to the package itself: the .desktop launchers point at its own
+        # wrapper, so an outer wrapper would be skipped when started from a menu.
         environment.systemPackages = [
           (if cfg.commandLineArgs != [] then
-            pkgs.symlinkJoin {
-              name = "${cfg.package.name}-wrapped";
-              paths = [ cfg.package ];
-              buildInputs = [ pkgs.makeWrapper ];
-              postBuild = ''
-                wrapProgram $out/bin/${pkgName} \
-                  --add-flags "${lib.escapeShellArgs cfg.commandLineArgs}"
-              '';
-            }
+            cfg.package.override { commandLineArgs = lib.escapeShellArgs cfg.commandLineArgs; }
           else
             cfg.package)
         ];

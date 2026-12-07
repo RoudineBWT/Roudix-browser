@@ -9,7 +9,7 @@
   outputs = { self, nixpkgs, flake-utils }:
     let
       braveOverlay = final: prev:
-        if final.stdenv.hostPlatform.system == "x86_64-linux" then {
+        if prev.stdenv.hostPlatform.system == "x86_64-linux" then {
           brave-nightly = final.callPackage ./pkgs/brave-nightly.nix { };
           brave-beta = final.callPackage ./pkgs/brave-beta.nix { };
           brave-origin-nightly = final.callPackage ./pkgs/brave-origin-nightly.nix { };

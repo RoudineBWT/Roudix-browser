@@ -13,15 +13,20 @@ update_package() {
   if [[ -n "$GITHUB_TOKEN" ]]; then
     latest="$(curl --fail --silent --show-error --location -H "Authorization: Bearer ${GITHUB_TOKEN}" "$api" | jq -r --arg prefix "$prefix" '
       [ .[] | select(.draft == false) | select(any(.assets[]?; (.name | startswith($prefix)) and (.name | endswith("_amd64.deb")))) ]
-      | sort_by(.published_at) | reverse | .[0].tag_name // empty | sub("^v"; "")
+      | map(.tag_name | sub("^v"; "")) | sort_by(split(".") | map(tonumber)) | last // empty
     ')"
   else
     latest="$(curl --fail --silent --show-error --location "$api" | jq -r --arg prefix "$prefix" '
       [ .[] | select(.draft == false) | select(any(.assets[]?; (.name | startswith($prefix)) and (.name | endswith("_amd64.deb")))) ]
-      | sort_by(.published_at) | reverse | .[0].tag_name // empty | sub("^v"; "")
+      | map(.tag_name | sub("^v"; "")) | sort_by(split(".") | map(tonumber)) | last // empty
     ')"
   fi
   [[ -n "$latest" ]] || { echo "No matching release found for ${label}" >&2; return 1; }
+  # Hourly runs: don't download the .deb again when nothing moved.
+  if grep -qF "version = \"${latest}\";" "$target"; then
+    echo "${label}: ${latest} (up to date)"
+    return 0
+  fi
   url="https://github.com/brave/brave-browser/releases/download/v${latest}/${prefix}${latest}_amd64.deb"
   curl --fail --silent --show-error --location --output /dev/null "$url"
   hash="$(nix-prefetch-url "$url")"

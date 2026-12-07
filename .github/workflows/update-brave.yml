@@ -2,7 +2,7 @@ name: Update Brave channels
 
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -24,13 +24,23 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./scripts/update-brave.sh
+      - id: diff
+        name: Detect changes
+        run: |
+          if git diff --quiet -- pkgs; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Build all Brave channels
+        if: steps.diff.outputs.changed == 'true'
         run: |
           set -euo pipefail
           for package in brave-nightly brave-beta brave-origin-nightly brave-stable brave-origin-beta brave-origin; do
             nix build ".#${package}" --print-build-logs
           done
       - name: Commit updates
+        if: steps.diff.outputs.changed == 'true'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore(brave): update browser channels"

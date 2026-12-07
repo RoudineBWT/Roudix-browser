@@ -18,8 +18,6 @@ if format == "appimage" then
       let contents = pkgs.appimageTools.extract { inherit pname version src; };
       in ''
         install -m 444 -D ${contents}/${pname}.desktop -t $out/share/applications
-        substituteInPlace $out/share/applications/${pname}.desktop \
-          --replace-fail 'Exec=AppRun' 'Exec=${pname}'
         cp -r ${contents}/usr/share/icons $out/share
       '';
   }

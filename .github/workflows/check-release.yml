@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: write
-  actions: write # to start update-brave.yml
+  actions: write # to start the update workflows
 
 jobs:
   check:
@@ -56,6 +56,41 @@ jobs:
 
           echo "brave=$CHANGED" >> $GITHUB_OUTPUT
 
+          # Ardia: same release selection as scripts/update-ardia.sh
+          # (newest release of each channel that ships the Linux .deb)
+          ARDIA_RELEASES=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/ardia-browser/ardia/releases?per_page=100")
+
+          check_ardia() {
+            local PRERELEASE=$1
+            local CACHE_FILE=$2
+
+            LATEST=$(echo "$ARDIA_RELEASES" | jq -r --argjson pre "$PRERELEASE" '
+              map(select(
+                .draft == false and .prerelease == $pre and
+                (.assets | any(.name | test("^Ardia-.*-linux-x64\\.deb$")))
+              ))
+              | sort_by(.published_at)
+              | reverse
+              | .[0].tag_name // empty
+            ' 2>/dev/null || true)
+
+            CACHED=$(cat "$CACHE_FILE" 2>/dev/null || echo "none")
+            # an empty answer (API error, rate limit) is not a new release
+            if [ -n "$LATEST" ] && [ "$LATEST" != "$CACHED" ]; then
+              echo "$LATEST" > "$CACHE_FILE"
+              echo "true"
+            else
+              echo "false"
+            fi
+          }
+
+          ARDIA_CHANGED=false
+          [ "$(check_ardia false .last-ardia-stable)"  = "true" ] && ARDIA_CHANGED=true
+          [ "$(check_ardia true  .last-ardia-nightly)" = "true" ] && ARDIA_CHANGED=true
+
+          echo "ardia=$ARDIA_CHANGED" >> $GITHUB_OUTPUT
+
           # Helium: same release selection as scripts/update-helium.sh
           LATEST=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
             "https://api.github.com/repos/imputnet/helium-linux/releases" | \
@@ -69,7 +104,7 @@ jobs:
           fi
 
       - name: Commit cache files
-        if: steps.check.outputs.brave == 'true' || steps.check.outputs.helium == 'true'
+        if: steps.check.outputs.brave == 'true' || steps.check.outputs.ardia == 'true' || steps.check.outputs.helium == 'true'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore: update release trackers"
@@ -79,6 +114,12 @@ jobs:
       - name: Trigger Brave update
         if: steps.check.outputs.brave == 'true'
         run: gh workflow run update-brave.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trigger Ardia update
+        if: steps.check.outputs.ardia == 'true'
+        run: gh workflow run update-ardia.yml
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

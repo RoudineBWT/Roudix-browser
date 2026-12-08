@@ -55,6 +55,8 @@ jobs:
           - brave-origin
           - brave-origin-beta
           - brave-origin-nightly
+          - ardia
+          - ardia-nightly
           - helium-tarball
           - helium-appimage
         include:

@@ -1,5 +1,5 @@
 {
-  description = "Roudix Browser: Brave channels and rolling Helium packages";
+  description = "Roudix Browser: Brave channels, Ardia and rolling Helium packages";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
@@ -8,7 +8,7 @@
 
   outputs = { self, nixpkgs, flake-utils }:
     let
-      braveOverlay = final: prev:
+      browserOverlay = final: prev:
         if prev.stdenv.hostPlatform.system == "x86_64-linux" then {
           brave-nightly = final.callPackage ./pkgs/brave-nightly.nix { };
           brave-beta = final.callPackage ./pkgs/brave-beta.nix { };
@@ -16,11 +16,13 @@
           brave-stable = final.callPackage ./pkgs/brave-stable.nix { };
           brave-origin = final.callPackage ./pkgs/brave-origin.nix { };
           brave-origin-beta = final.callPackage ./pkgs/brave-origin-beta.nix { };
+          ardia = final.callPackage ./pkgs/ardia.nix { };
+          ardia-nightly = final.callPackage ./pkgs/ardia-nightly.nix { };
         } else { };
     in
     flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (system:
       let
-        pkgs = import nixpkgs { inherit system; overlays = [ braveOverlay ]; };
+        pkgs = import nixpkgs { inherit system; overlays = [ browserOverlay ]; };
         heliumData = import ./browsers/helium/versions.nix;
         heliumHashes = heliumData.systems.${system};
         heliumAppImage = import ./pkgs/helium.nix { inherit pkgs;
@@ -41,8 +43,12 @@
           brave-origin = pkgs.brave-origin;
           brave-origin-beta = pkgs.brave-origin-beta;
         } else { };
+        ardiaPackages = if system == "x86_64-linux" then {
+          ardia = pkgs.ardia;
+          ardia-nightly = pkgs.ardia-nightly;
+        } else { };
       in {
-        packages = bravePackages // {
+        packages = bravePackages // ardiaPackages // {
           helium = heliumTarball;
           helium-appimage = heliumAppImage;
           helium-tarball = heliumTarball;
@@ -50,10 +56,10 @@
         };
       }
     ) // {
-      overlays.default = braveOverlay;
+      overlays.default = browserOverlay;
       nixosModules.default = { ... }: {
-        nixpkgs.overlays = [ braveOverlay ];
-        imports = [ ./modules/brave-browser.nix ];
+        nixpkgs.overlays = [ browserOverlay ];
+        imports = [ ./modules/brave-browser.nix ./modules/ardia-browser.nix ];
       };
     };
 }

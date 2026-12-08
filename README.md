@@ -1,8 +1,8 @@
 # Roudix Browser
 
-A single Nix flake for the Roudix browser packages: Brave channels (including Brave Origin) and rolling Helium builds.
+A single Nix flake for the Roudix browser packages: Brave channels (including Brave Origin), Ardia (stable and nightly) and rolling Helium builds.
 
-The repository combines the supplied `brave-preview` and `helium-nix-rolling` projects while keeping their update processes and version data independent.
+The repository combines the supplied `brave-preview`, `ardia-preview` and `helium-nix-rolling` projects while keeping their update processes and version data independent.
 
 ## Packages
 
@@ -15,13 +15,18 @@ The repository combines the supplied `brave-preview` and `helium-nix-rolling` pr
 - `brave-origin-beta`
 - `brave-origin-nightly`
 
+### Ardia (`x86_64-linux`)
+
+- `ardia` (latest stable release that ships a Linux `.deb`)
+- `ardia-nightly` (latest nightly that ships a Linux `.deb`)
+
 ### Helium (`x86_64-linux`, `aarch64-linux`)
 
 - `helium` (default; same as the tarball build)
 - `helium-tarball`
 - `helium-appimage`
 
-Brave packages are x86_64-only in this flake because the supplied Brave package definitions download AMD64 Debian packages. Helium retains the x86_64 and ARM64 support from the rolling source project.
+Brave and Ardia packages are x86_64-only in this flake because their package definitions download AMD64 Debian packages. Helium retains the x86_64 and ARM64 support from the rolling source project.
 
 ## Use from another flake
 
@@ -43,6 +48,7 @@ Install packages in NixOS or Home Manager:
 {
   environment.systemPackages = [
     inputs.roudix-browser.packages.${pkgs.system}.brave-nightly
+    inputs.roudix-browser.packages.${pkgs.system}.ardia
     inputs.roudix-browser.packages.${pkgs.system}.helium
   ];
 }
@@ -61,21 +67,32 @@ For Brave's NixOS `programs.brave-*` options and policy configuration, import th
 }
 ```
 
-The Brave overlay is also exported as `inputs.roudix-browser.overlays.default`.
+Ardia has its own `programs.ardia` and `programs.ardia-nightly` options (`enable`, `package`, `commandLineArgs`):
+
+```nix
+{
+  programs.ardia.enable = true;
+  # or: programs.ardia-nightly.enable = true;
+}
+```
+
+The overlay with all Brave and Ardia packages is also exported as `inputs.roudix-browser.overlays.default`.
 
 ## Direct use
 
 ```bash
 nix run github:RoudineBWT/roudix-browser#brave-nightly
+nix run github:RoudineBWT/roudix-browser#ardia
 nix run github:RoudineBWT/roudix-browser#helium
 nix build github:RoudineBWT/roudix-browser#helium-appimage
 ```
 
 ## Automatic updates
 
-`check-release.yml` looks for new Brave and Helium releases every hour and starts the matching updater (each also runs every six hours as a fallback). The updaters are independent so one browser's release cadence cannot affect the other:
+`check-release.yml` looks for new Brave, Ardia and Helium releases every hour and starts the matching updater (each also runs every six hours as a fallback). The updaters are independent so one browser's release cadence cannot affect the other:
 
 - **Brave:** on each new release, updates the channels that moved, builds all six packages, then commits the updated Nix expressions.
+- **Ardia:** on each new release, picks the newest stable and nightly that actually ship `Ardia-<version>-linux-x64.deb` (some releases only contain macOS assets), builds both packages, then commits `pkgs/ardia*.nix`.
 - **Helium:** on each new release, recalculates hashes for both formats on both architectures, builds all four combinations, then commits `browsers/helium/versions.nix` only after successful builds.
 
 - **flake.lock:** updated daily, committed only once every package still builds.
@@ -84,10 +101,11 @@ All of these workflows also support manual runs through the GitHub Actions tab. 
 
 ## Local maintenance
 
-Requirements: Nix with flakes enabled, `curl`, `jq`, and (for Brave) `nix-prefetch-url`.
+Requirements: Nix with flakes enabled, `curl`, `jq`, and (for Brave and Ardia) `nix-prefetch-url`.
 
 ```bash
 ./scripts/update-brave.sh
+./scripts/update-ardia.sh
 ./scripts/update-helium.sh
 ```
 
@@ -95,6 +113,7 @@ Then build the desired package, for example:
 
 ```bash
 nix build .#brave-nightly
+nix build .#ardia
 nix build .#helium
 nix build .#helium-appimage
 ```
@@ -104,8 +123,8 @@ nix build .#helium-appimage
 ```text
 roudix-browser/
 ├── browsers/helium/versions.nix
-├── modules/brave-browser.nix
-├── pkgs/                  # Brave and Helium package expressions
+├── modules/               # brave-browser.nix, ardia-browser.nix
+├── pkgs/                  # Brave, Ardia and Helium package expressions
 ├── scripts/               # Independent updater scripts
 ├── .github/workflows/     # Independent update and build workflows
 ├── flake.nix
@@ -115,5 +134,6 @@ roudix-browser/
 ## Upstream projects
 
 - Brave Browser: https://github.com/brave/brave-browser
+- Ardia: https://github.com/ardia-browser/ardia
 - Helium Linux releases: https://github.com/imputnet/helium-linux
 - Helium browser: https://github.com/imputnet/helium

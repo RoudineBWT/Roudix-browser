@@ -31,6 +31,8 @@ jobs:
           - brave-stable
           - brave-origin-beta
           - brave-origin
+          - ardia
+          - ardia-nightly
           - helium-tarball
           - helium-appimage
     steps:

@@ -1,10 +1,10 @@
 { stdenv, fetchurl, vivaldi, commandLineArgs ? "" }:
 let
   # Updated by scripts/update-vivaldi.sh (CI)
-  version = "8.3.4191.47";
+  version = "8.3.4191.57";
   hashes = {
-    x86_64-linux = "sha256-cozOsGb1GKuici3t9Yp1UoUBB/hduAx57MqBTmfRdQY=";
-    aarch64-linux = "sha256-LBbZSdY9qckUORx82JiqR21/nO/xjBuhGQqgaoQvIag=";
+    x86_64-linux = "sha256-nwRt/jP66O4GgAtOoP+10hfVfjTrsyDRXOt9EvpBnKw=";
+    aarch64-linux = "sha256-OmKEOXKS77BrNYCyuUeeBW338WfHFUngKsbyee8u1EU=";
   };
 
   system = stdenv.hostPlatform.system;

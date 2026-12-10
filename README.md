@@ -1,6 +1,6 @@
 # Roudix Browser
 
-A single Nix flake for the Roudix browser packages: Brave channels (including Brave Origin), Ardia (stable and nightly) and rolling Helium builds.
+A single Nix flake for the Roudix browser packages: Brave channels (including Brave Origin), Ardia (stable and nightly), Vivaldi and rolling Helium builds.
 
 The repository combines the supplied `brave-preview`, `ardia-preview` and `helium-nix-rolling` projects while keeping their update processes and version data independent.
 
@@ -19,6 +19,12 @@ The repository combines the supplied `brave-preview`, `ardia-preview` and `heliu
 
 - `ardia` (latest stable release that ships a Linux `.deb`)
 - `ardia-nightly` (latest nightly that ships a Linux `.deb`)
+
+### Vivaldi (`x86_64-linux`, `aarch64-linux`)
+
+- `vivaldi-stable` (nixpkgs derivation with the latest stable `.deb`, proprietary codecs and Widevine; the binary is `vivaldi`)
+
+Vivaldi and Widevine are unfree: with the overlay or the NixOS module, set `nixpkgs.config.allowUnfree = true;`.
 
 ### Helium (`x86_64-linux`, `aarch64-linux`)
 
@@ -76,24 +82,27 @@ Ardia has its own `programs.ardia` and `programs.ardia-nightly` options (`enable
 }
 ```
 
-The overlay with all Brave and Ardia packages is also exported as `inputs.roudix-browser.overlays.default`.
+The overlay with all Brave, Ardia and Vivaldi packages is also exported as `inputs.roudix-browser.overlays.default`.
 
 ## Direct use
 
 ```bash
 nix run github:RoudineBWT/roudix-browser#brave-nightly
 nix run github:RoudineBWT/roudix-browser#ardia
+nix run github:RoudineBWT/roudix-browser#vivaldi-stable
 nix run github:RoudineBWT/roudix-browser#helium
 nix build github:RoudineBWT/roudix-browser#helium-appimage
 ```
 
 ## Automatic updates
 
-`check-release.yml` looks for new Brave, Ardia and Helium releases every hour and starts the matching updater (each also runs every six hours as a fallback). The updaters are independent so one browser's release cadence cannot affect the other:
+`check-release.yml` looks for new Brave, Ardia, Helium and Vivaldi releases every hour and starts the matching updater (each also runs every six hours as a fallback). The updaters are independent so one browser's release cadence cannot affect the other:
 
 - **Brave:** on each new release, updates the channels that moved, builds all six packages, then commits the updated Nix expressions.
 - **Ardia:** on each new release, picks the newest stable and nightly that actually ship `Ardia-<version>-linux-x64.deb` (some releases only contain macOS assets), builds both packages, then commits `pkgs/ardia*.nix`.
 - **Helium:** on each new release, recalculates hashes for both formats on both architectures, builds all four combinations, then commits `browsers/helium/versions.nix` only after successful builds.
+
+- **Vivaldi:** on each new stable release (read from the download page), recalculates both hashes, builds both architectures, then commits `pkgs/vivaldi-stable.nix`.
 
 - **flake.lock:** updated daily, committed only once every package still builds.
 
@@ -107,6 +116,7 @@ Requirements: Nix with flakes enabled, `curl`, `jq`, and (for Brave and Ardia) `
 ./scripts/update-brave.sh
 ./scripts/update-ardia.sh
 ./scripts/update-helium.sh
+./scripts/update-vivaldi.sh
 ```
 
 Then build the desired package, for example:
@@ -114,6 +124,7 @@ Then build the desired package, for example:
 ```bash
 nix build .#brave-nightly
 nix build .#ardia
+nix build .#vivaldi-stable
 nix build .#helium
 nix build .#helium-appimage
 ```
@@ -124,7 +135,7 @@ nix build .#helium-appimage
 roudix-browser/
 ├── browsers/helium/versions.nix
 ├── modules/               # brave-browser.nix, ardia-browser.nix
-├── pkgs/                  # Brave, Ardia and Helium package expressions
+├── pkgs/                  # Brave, Ardia, Vivaldi and Helium package expressions
 ├── scripts/               # Independent updater scripts
 ├── .github/workflows/     # Independent update and build workflows
 ├── flake.nix
@@ -135,5 +146,6 @@ roudix-browser/
 
 - Brave Browser: https://github.com/brave/brave-browser
 - Ardia: https://github.com/ardia-browser/ardia
+- Vivaldi: https://vivaldi.com
 - Helium Linux releases: https://github.com/imputnet/helium-linux
 - Helium browser: https://github.com/imputnet/helium

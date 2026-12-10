@@ -1,5 +1,5 @@
 {
-  description = "Roudix Browser: Brave channels, Ardia and rolling Helium packages";
+  description = "Roudix Browser: Brave channels, Ardia, Vivaldi and rolling Helium packages";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
@@ -9,7 +9,7 @@
   outputs = { self, nixpkgs, flake-utils }:
     let
       browserOverlay = final: prev:
-        if prev.stdenv.hostPlatform.system == "x86_64-linux" then {
+        (if prev.stdenv.hostPlatform.system == "x86_64-linux" then {
           brave-nightly = final.callPackage ./pkgs/brave-nightly.nix { };
           brave-beta = final.callPackage ./pkgs/brave-beta.nix { };
           brave-origin-nightly = final.callPackage ./pkgs/brave-origin-nightly.nix { };
@@ -18,11 +18,19 @@
           brave-origin-beta = final.callPackage ./pkgs/brave-origin-beta.nix { };
           ardia = final.callPackage ./pkgs/ardia.nix { };
           ardia-nightly = final.callPackage ./pkgs/ardia-nightly.nix { };
-        } else { };
+        } else { }) // {
+          # x86_64 and aarch64; unfree
+          vivaldi-stable = final.callPackage ./pkgs/vivaldi-stable.nix { };
+        };
     in
     flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (system:
       let
-        pkgs = import nixpkgs { inherit system; overlays = [ browserOverlay ]; };
+        pkgs = import nixpkgs {
+          inherit system;
+          overlays = [ browserOverlay ];
+          config.allowUnfreePredicate = pkg:
+            builtins.elem (nixpkgs.lib.getName pkg) [ "vivaldi" "widevine-cdm" ];
+        };
         heliumData = import ./browsers/helium/versions.nix;
         heliumHashes = heliumData.systems.${system};
         heliumAppImage = import ./pkgs/helium.nix { inherit pkgs;
@@ -49,6 +57,7 @@
         } else { };
       in {
         packages = bravePackages // ardiaPackages // {
+          vivaldi-stable = pkgs.vivaldi-stable;
           helium = heliumTarball;
           helium-appimage = heliumAppImage;
           helium-tarball = heliumTarball;

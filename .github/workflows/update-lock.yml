@@ -57,9 +57,12 @@ jobs:
           - brave-origin-nightly
           - ardia
           - ardia-nightly
+          - vivaldi-stable
           - helium-tarball
           - helium-appimage
         include:
+          - runner: ubuntu-24.04-arm
+            package: vivaldi-stable
           - runner: ubuntu-24.04-arm
             package: helium-tarball
           - runner: ubuntu-24.04-arm

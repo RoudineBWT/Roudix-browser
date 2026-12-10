@@ -33,6 +33,7 @@ jobs:
           - brave-origin
           - ardia
           - ardia-nightly
+          - vivaldi-stable
           - helium-tarball
           - helium-appimage
     steps:

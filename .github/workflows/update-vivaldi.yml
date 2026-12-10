@@ -1,0 +1,76 @@
+name: Update Vivaldi
+
+on:
+  schedule:
+    - cron: "52 */6 * * *" # fallback, check-release.yml starts it on new releases
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-vivaldi
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+      - name: Update Vivaldi version and hashes
+        run: ./scripts/update-vivaldi.sh
+      - id: diff
+        name: Detect changes
+        run: |
+          if git diff --quiet -- pkgs/vivaldi-stable.nix; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.diff.outputs.changed == 'true'
+        with:
+          name: vivaldi-package
+          path: pkgs/vivaldi-stable.nix
+          retention-days: 1
+
+  test-build:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vivaldi-package
+          path: pkgs
+      - uses: cachix/install-nix-action@v31
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+      - name: Build Vivaldi
+        run: nix build ".#vivaldi-stable" --print-build-logs
+
+  commit:
+    needs: [update, test-build]
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vivaldi-package
+          path: pkgs
+      - name: Commit tested version update
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore(vivaldi): update stable"
+          file_pattern: "pkgs/vivaldi-stable.nix"

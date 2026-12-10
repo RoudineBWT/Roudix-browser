@@ -103,8 +103,20 @@ jobs:
             echo "helium=false" >> $GITHUB_OUTPUT
           fi
 
+          # Vivaldi: same version detection as scripts/update-vivaldi.sh
+          LATEST=$(curl -sL https://vivaldi.com/download/ \
+            | grep -oE 'vivaldi-stable_[0-9]+(\.[0-9]+){3}-1_amd64\.deb' \
+            | sed -E 's/^vivaldi-stable_(.*)-1_amd64\.deb$/\1/' | sort -V | tail -n1 || true)
+
+          if [ -n "$LATEST" ] && [ "$LATEST" != "$(cat .last-vivaldi 2>/dev/null)" ]; then
+            echo "$LATEST" > .last-vivaldi
+            echo "vivaldi=true" >> $GITHUB_OUTPUT
+          else
+            echo "vivaldi=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Commit cache files
-        if: steps.check.outputs.brave == 'true' || steps.check.outputs.ardia == 'true' || steps.check.outputs.helium == 'true'
+        if: steps.check.outputs.brave == 'true' || steps.check.outputs.ardia == 'true' || steps.check.outputs.helium == 'true' || steps.check.outputs.vivaldi == 'true'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore: update release trackers"
@@ -126,5 +138,11 @@ jobs:
       - name: Trigger Helium update
         if: steps.check.outputs.helium == 'true'
         run: gh workflow run update-helium.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trigger Vivaldi update
+        if: steps.check.outputs.vivaldi == 'true'
+        run: gh workflow run update-vivaldi.yml
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

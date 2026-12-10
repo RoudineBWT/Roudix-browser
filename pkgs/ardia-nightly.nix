@@ -1,8 +1,8 @@
 { callPackage, commandLineArgs ? "" }:
 let
   # Updated by scripts/update-ardia.sh (CI)
-  version = "0.2.51-nightly.4";
-  hash = "1chrxqikx7pkz7cgjdpd2sqq3fqwf1iax7lh4ljbkpk1a6w49x5n";
+  version = "0.2.51-nightly.5";
+  hash = "164lq1djjnlh5hv4d4fxli4avhc6xi2445gsy4zlydmfcv3yfcfh";
 in
 callPackage ./build-ardia.nix { } {
   pname = "ardia-nightly";

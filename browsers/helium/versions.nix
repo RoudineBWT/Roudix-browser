@@ -1,13 +1,13 @@
 {
-  version = "0.23.0.1";
+  version = "0.23.1.1";
   systems = {
     aarch64-linux = {
-      appimage = "sha256-1EfaluVEWbEUgSctoIRfupDVpN7YfMwUp12kAgMgvKQ=";
-      tarball  = "sha256-UN+5g+19xqqMc3SUrr0k/d78y7b3oJr3KZ6x5c/Orpc=";
+      appimage = "sha256-0bmYfjVev31rRZOQcoL+tQ4E3SEJb5I1kR0zi1p+31g=";
+      tarball  = "sha256-+/csSg0rPhnc0z7wLy6Vhlz/qrqPzNiGrNta7DZlNCc=";
     };
     x86_64-linux = {
-      appimage = "sha256-iN1Qp0APc08GmTix7fjSKyAEBRQDQAN3amsAVf+voRI=";
-      tarball  = "sha256-traWmlGyJzjVmOY1PshsIfTGn5vxMIyjzxi1d63o/CA=";
+      appimage = "sha256-wnixBfFwhBQCVGAizUwTXXyxfsbfLhK9olcHcfwMsLY=";
+      tarball  = "sha256-LCA5bPq+nVVFA/bHVLfWRuAV2fJgeAsJVl79h2xsV50=";
     };
   };
 }

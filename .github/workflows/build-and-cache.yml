@@ -34,6 +34,7 @@ jobs:
           - ardia
           - ardia-nightly
           - vivaldi-stable
+          - vivaldi-snapshot
           - helium-tarball
           - helium-appimage
     steps:

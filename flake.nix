@@ -1,5 +1,5 @@
 {
-  description = "Roudix Browser: Brave channels, Ardia, Vivaldi and rolling Helium packages";
+  description = "Roudix Browser: Brave channels, Ardia, Vivaldi (stable and snapshot) and rolling Helium packages";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
@@ -21,6 +21,7 @@
         } else { }) // {
           # x86_64 and aarch64; unfree
           vivaldi-stable = final.callPackage ./pkgs/vivaldi-stable.nix { };
+          vivaldi-snapshot = final.callPackage ./pkgs/vivaldi-snapshot.nix { };
         };
     in
     flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (system:
@@ -29,7 +30,7 @@
           inherit system;
           overlays = [ browserOverlay ];
           config.allowUnfreePredicate = pkg:
-            builtins.elem (nixpkgs.lib.getName pkg) [ "vivaldi" "widevine-cdm" ];
+            builtins.elem (nixpkgs.lib.getName pkg) [ "vivaldi" "vivaldi-snapshot" "widevine-cdm" ];
         };
         heliumData = import ./browsers/helium/versions.nix;
         heliumHashes = heliumData.systems.${system};
@@ -58,6 +59,7 @@
       in {
         packages = bravePackages // ardiaPackages // {
           vivaldi-stable = pkgs.vivaldi-stable;
+          vivaldi-snapshot = pkgs.vivaldi-snapshot;
           helium = heliumTarball;
           helium-appimage = heliumAppImage;
           helium-tarball = heliumTarball;

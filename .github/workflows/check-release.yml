@@ -115,8 +115,21 @@ jobs:
             echo "vivaldi=false" >> $GITHUB_OUTPUT
           fi
 
+          # Vivaldi snapshot: same version detection as scripts/update-vivaldi.sh snapshot
+          LATEST=$(curl -sL https://repo.vivaldi.com/archive/deb/dists/stable/main/binary-amd64/Packages.gz \
+            | gzip -dc 2>/dev/null \
+            | awk '/^Package: vivaldi-snapshot$/ { f = 1; next } /^$/ { f = 0 } f && /^Version:/ { print $2 }' \
+            | sed -E 's/-[0-9]+$//' | sort -V | tail -n1 || true)
+
+          if [ -n "$LATEST" ] && [ "$LATEST" != "$(cat .last-vivaldi-snapshot 2>/dev/null)" ]; then
+            echo "$LATEST" > .last-vivaldi-snapshot
+            echo "vivaldi-snapshot=true" >> $GITHUB_OUTPUT
+          else
+            echo "vivaldi-snapshot=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Commit cache files
-        if: steps.check.outputs.brave == 'true' || steps.check.outputs.ardia == 'true' || steps.check.outputs.helium == 'true' || steps.check.outputs.vivaldi == 'true'
+        if: steps.check.outputs.brave == 'true' || steps.check.outputs.ardia == 'true' || steps.check.outputs.helium == 'true' || steps.check.outputs.vivaldi == 'true' || steps.check.outputs.vivaldi-snapshot == 'true'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore: update release trackers"
@@ -144,5 +157,11 @@ jobs:
       - name: Trigger Vivaldi update
         if: steps.check.outputs.vivaldi == 'true'
         run: gh workflow run update-vivaldi.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trigger Vivaldi snapshot update
+        if: steps.check.outputs.vivaldi-snapshot == 'true'
+        run: gh workflow run update-vivaldi-snapshot.yml
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

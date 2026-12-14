@@ -22,7 +22,8 @@ The repository combines the supplied `brave-preview`, `ardia-preview` and `heliu
 
 ### Vivaldi (`x86_64-linux`, `aarch64-linux`)
 
-- `vivaldi-stable` (nixpkgs derivation with the latest stable `.deb`, proprietary codecs and Widevine; the binary is `vivaldi`)
+- `vivaldi-stable` (full derivation in `pkgs/vivaldi-stable.nix`, based on the nixpkgs package, with the latest stable `.deb`, Qt6/GTK3 wrapping, proprietary codecs and Widevine enabled by default; the binary is `vivaldi`)
+- `vivaldi-snapshot` (weekly snapshot / nightly channel, same derivation layout in `pkgs/vivaldi-snapshot.nix`; the binary is `vivaldi-snapshot`, with its own profile and `.desktop` file, so it can be installed next to `vivaldi-stable`)
 
 Vivaldi and Widevine are unfree: with the overlay or the NixOS module, set `nixpkgs.config.allowUnfree = true;`.
 

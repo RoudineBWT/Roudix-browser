@@ -68,7 +68,7 @@ stdenv.mkDerivation rec {
   pname = "vivaldi-snapshot";
   # Weekly snapshot (nightly) channel. Updated by `scripts/update-vivaldi.sh snapshot` (CI).
   # Placeholder until the first run of the updater: it fills in version and hashes.
-  version = "0.0.0.0";
+  version = "8.4.4254.33";
 
   suffix =
     {
@@ -81,8 +81,8 @@ stdenv.mkDerivation rec {
     url = "https://downloads.vivaldi.com/snapshot/vivaldi-snapshot_${version}-1_${suffix}.deb";
     hash =
       {
-        aarch64-linux = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-        x86_64-linux = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+        aarch64-linux = "sha256-nG1HMRu0DY87Gf6Z44yMExVb/6sjMoyjdB1xqB6GTqw=";
+        x86_64-linux = "sha256-Q7OQ66zj1uioTU1ueyt+stb3AsGMrb5lEuJ0ahy7InI=";
       }
       .${stdenv.hostPlatform.system} or (throw "Unsupported system: ${stdenv.hostPlatform.system}");
   };

@@ -248,22 +248,36 @@ stdenv.mkDerivation {
               --set-rpath "${rpath}" $exe
       done
 
-      # Fix paths
-      substituteInPlace $out/share/applications/*.desktop \
-          --replace-warn /usr/bin/brave-browser-stable $out/bin/${pname} \
-          --replace-warn /usr/bin/brave-browser-beta $out/bin/${pname} \
-          --replace-warn /usr/bin/brave-browser-nightly $out/bin/${pname} \
-          --replace-warn /usr/bin/brave-origin-nightly $out/bin/${pname} \
-          --replace-warn /usr/bin/brave-origin-beta $out/bin/${pname} \
-          --replace-warn /usr/bin/brave-origin-stable $out/bin/${pname} \
-          --replace-warn /usr/bin/brave-origin $out/bin/${pname}
+      # Point every launcher at the wrapped binary, whatever upstream calls it
+      # (brave-browser-stable, brave-origin-stable, -beta, -nightly, future names...).
+      # The old fixed list of names only warned when Brave renamed something and
+      # left /usr/bin/... in Exec=, which is what made the launchers break.
+      if ! ls $out/share/applications/*.desktop > /dev/null 2>&1; then
+        echo "Error: no .desktop file found in $out/share/applications"
+        exit 1
+      fi
 
-      # Add StartupWMClass for proper application identification in Wayland compositors
       for desktop in $out/share/applications/*.desktop; do
+        sed -i -E \
+          -e "s|^(TryExec=)/usr/bin/[^ ]+|\1$out/bin/${pname}|" \
+          -e "s|^(Exec=)/usr/bin/[^ ]+|\1$out/bin/${pname}|" \
+          "$desktop"
+
+        # Fail the build instead of shipping a broken launcher
+        if grep -E '^(Try)?Exec=' "$desktop" | grep -vFq -- "=$out/bin/${pname}"; then
+          echo "Error: $desktop still has an Exec/TryExec not pointing to $out/bin/${pname}:"
+          grep -E '^(Try)?Exec=' "$desktop"
+          exit 1
+        fi
+
+        # StartupWMClass must live in [Desktop Entry] (appending at the end of the
+        # file would drop it into the last [Desktop Action] group). Upstream
+        # already sets it; only add a fallback matching the Chromium app_id.
         if ! grep -q "^StartupWMClass=" "$desktop"; then
-          echo "StartupWMClass=${pname}" >> "$desktop"
+          sed -i "0,/^\[Desktop Entry\]/s//[Desktop Entry]\nStartupWMClass=$BRAVE_BINARY/" "$desktop"
         fi
       done
+
       if [ -d $out/share/gnome-control-center/default-apps ]; then
         substituteInPlace $out/share/gnome-control-center/default-apps/*.xml \
             --replace-fail /opt/brave.com $out/opt/brave.com

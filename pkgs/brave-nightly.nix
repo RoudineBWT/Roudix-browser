@@ -1,7 +1,7 @@
 { callPackage, commandLineArgs ? "" }:
 let
-  version = "1.104.3";
-  hash = "1jr8q2ln6lsa717zdiaqh3nnpaff5vi5j22hn3f6mwhsg33vgzj8";
+  version = "1.104.4";
+  hash = "14jnqd6qvjz1r17dlw5p83ykjncxw6065n3n0130kgn4fj6r14hn";
 in
 callPackage ./build-brave.nix { } {
   pname = "brave-nightly";

@@ -67,7 +67,7 @@
 stdenv.mkDerivation rec {
   pname = "vivaldi";
   # Updated by scripts/update-vivaldi.sh (CI)
-  version = "8.3.4191.64";
+  version = "8.3.4191.69";
 
   suffix =
     {
@@ -80,8 +80,8 @@ stdenv.mkDerivation rec {
     url = "https://downloads.vivaldi.com/stable/vivaldi-stable_${version}-1_${suffix}.deb";
     hash =
       {
-        aarch64-linux = "sha256-l4268XzUBii38ikWBTq5qOd59H+a3HZ4cPorSQkrw08=";
-        x86_64-linux = "sha256-hQKJwvo8NTIH8/9O/8uI3nzeTjE0wynSrc0cJUbZsaM=";
+        aarch64-linux = "sha256-dfeGGp2WDCxVGj7YdnmA2YppamA/1icOcv+Vgs+iecY=";
+        x86_64-linux = "sha256-swXmX5lDTVdOK1hW0rcOXt0xEakrz40RFTfdjyXn+DA=";
       }
       .${stdenv.hostPlatform.system} or (throw "Unsupported system: ${stdenv.hostPlatform.system}");
   };
